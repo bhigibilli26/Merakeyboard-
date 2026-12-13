@@ -6,16 +6,37 @@ import android.view.View;
 import android.view.inputmethod.InputConnection;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 
 public class MyKeyboardService extends InputMethodService {
 
     private final String[] rows = {"qwertyuiop", "asdfghjkl", "zxcvbnm"};
 
+    private final String[] emojis = {
+        "😀","😃","😄","😁","😆","😅","😂","🤣",
+        "😊","😇","🙂","😉","😍","🥰","😘","😋",
+        "😎","🤩","🥳","😏","😒","😞","😔","😢",
+        "😭","😤","😡","🤬","😱","😨","🤔","🙄",
+        "😴","🤗","🤭","😬","🥺","😳","🤯","😜",
+        "👍","👎","👏","🙌","🙏","💪","👌","✌️",
+        "🤝","👋","🤞","👀","❤️","💔","💕","💖",
+        "🔥","✨","🎉","🎂","💯","✅","❌","⭐",
+        "🌹","🌙","☀️","🌈","🍕","🍔","☕","🎵"
+    };
+
+    private LinearLayout container;
+
     @Override
     public View onCreateInputView() {
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(0xFF222222);
+        container = new LinearLayout(this);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setBackgroundColor(0xFF222222);
+        showLetters();
+        return container;
+    }
+
+    private void showLetters() {
+        container.removeAllViews();
 
         for (String row : rows) {
             LinearLayout line = new LinearLayout(this);
@@ -23,26 +44,55 @@ public class MyKeyboardService extends InputMethodService {
                 final char ch = row.charAt(i);
                 line.addView(makeKey(String.valueOf(ch), 1f, v -> typeLetter(ch)));
             }
-            root.addView(line);
+            container.addView(line);
         }
 
         LinearLayout bottom = new LinearLayout(this);
-        bottom.addView(makeKey("DEL", 1f, v -> {
-            InputConnection ic = getCurrentInputConnection();
-            if (ic != null) ic.deleteSurroundingText(1, 0);
-        }));
-        bottom.addView(makeKey("Space", 4f, v -> {
-            InputConnection ic = getCurrentInputConnection();
-            if (ic != null) ic.commitText(" ", 1);
-        }));
-        bottom.addView(makeKey(".", 1f, v -> {
-            InputConnection ic = getCurrentInputConnection();
-            if (ic != null) ic.commitText(".", 1);
-        }));
-        bottom.addView(makeKey("ENTER", 1.5f, v ->
-            sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER)));
-        root.addView(bottom);
-        return root;
+        bottom.addView(makeKey("😀", 1f, v -> showEmoji()));
+        bottom.addView(makeKey(",", 1f, v -> typeText(",")));
+        bottom.addView(makeKey("Space", 3f, v -> typeText(" ")));
+        bottom.addView(makeKey(".", 1f, v -> typeText(".")));
+        bottom.addView(makeKey("DEL", 1f, v -> sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)));
+        bottom.addView(makeKey("ENTER", 1.5f, v -> sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER)));
+        container.addView(bottom);
+    }
+
+    private void showEmoji() {
+        container.removeAllViews();
+
+        ScrollView scroll = new ScrollView(this);
+        int h = (int) (220 * getResources().getDisplayMetrics().density);
+        scroll.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, h));
+
+        LinearLayout grid = new LinearLayout(this);
+        grid.setOrientation(LinearLayout.VERTICAL);
+
+        int perRow = 8;
+        for (int start = 0; start < emojis.length; start += perRow) {
+            LinearLayout line = new LinearLayout(this);
+            for (int i = start; i < start + perRow && i < emojis.length; i++) {
+                final String e = emojis[i];
+                Button b = makeKey(e, 1f, v -> typeText(e));
+                b.setTextSize(22);
+                b.setPadding(0, 0, 0, 0);
+                line.addView(b);
+            }
+            grid.addView(line);
+        }
+        scroll.addView(grid);
+        container.addView(scroll);
+
+        LinearLayout bottom = new LinearLayout(this);
+        bottom.addView(makeKey("ABC", 1.5f, v -> showLetters()));
+        bottom.addView(makeKey("Space", 3f, v -> typeText(" ")));
+        bottom.addView(makeKey("DEL", 1.5f, v -> sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)));
+        container.addView(bottom);
+    }
+
+    private void typeText(String s) {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic != null) ic.commitText(s, 1);
     }
 
     // Har word ka pehla letter capital
@@ -65,4 +115,4 @@ public class MyKeyboardService extends InputMethodService {
         b.setOnClickListener(l);
         return b;
     }
-          }
+                                                      }
